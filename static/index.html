@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Chatbot</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f2f2f2;
+            padding: 30px;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        #messages {
+            height: 350px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        input {
+            width: 75%;
+            padding: 10px;
+        }
+        button {
+            padding: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>AI Chatbot</h2>
+    <div id="messages"></div>
+    <input id="message" placeholder="Type your message">
+    <button onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+async function sendMessage() {
+    const input = document.getElementById("message");
+    const box = document.getElementById("messages");
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    box.innerHTML += "<p><b>You:</b> " +
+        escapeHTML(message) + "</p>";
+
+    input.value = "";
+
+    const response = await fetch("/chat/stream", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({message: message})
+    });
+
+    const reply = document.createElement("p");
+    const label = document.createElement("b");
+    label.textContent = "AI: ";
+    reply.appendChild(label);
+    box.appendChild(reply);
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+
+    while (true) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        reply.appendChild(
+            document.createTextNode(decoder.decode(value))
+        );
+    }
+
+    box.scrollTop = box.scrollHeight;
+}
+
+function escapeHTML(text) {
+    return text.replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+</script>
+</body>
+</html>
